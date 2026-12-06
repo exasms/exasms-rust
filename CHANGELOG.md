@@ -2,6 +2,12 @@
 
 All notable changes to the `exasms` crate are listed here. The crate follows [Semantic Versioning](https://semver.org/); while it is `0.x`, a breaking change raises the minor version.
 
+## 0.1.2 — 2026-12-06
+
+Not published yet.
+
+- Live tests: use the first approved sender name for Thai numbers when the organization has no default one. All live tests pass against the production API with a test key.
+
 ## 0.1.1 — 2026-12-06
 
 Not published yet.

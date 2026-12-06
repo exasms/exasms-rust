@@ -6,14 +6,15 @@
 //! ```
 //!
 //! `EXASMS_BASE_URL` changes the API address. The organization of the key
-//! needs an approved sender name for Thai numbers.
+//! needs an approved sender name for Thai numbers; when none is the default,
+//! the tests use the first one from `senders().list()`.
 #![cfg(feature = "client")]
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use exasms::message::{ListQuery, StatusQuery};
 use exasms::sms::{SmsBatch, SmsSend};
-use exasms::types::{MessageState, SkipReason};
+use exasms::types::{MessageState, RouteType, SkipReason};
 use exasms::{Client, ErrorCode};
 
 fn client() -> Client {
@@ -30,6 +31,25 @@ fn client() -> Client {
     let client = builder.build().unwrap();
     assert!(client.is_test());
     client
+}
+
+/// The approved sender name for Thai numbers to set on a request, or `None`
+/// when the organization has a default one.
+async fn domestic_sender(client: &Client) -> Option<String> {
+    let senders = client
+        .senders()
+        .list(Some(RouteType::SmsDomestic))
+        .await
+        .unwrap();
+    assert!(
+        !senders.is_empty(),
+        "the key's organization needs an approved sender name for Thai numbers"
+    );
+    if senders.iter().any(|s| s.is_default) {
+        None
+    } else {
+        Some(senders[0].name.clone())
+    }
 }
 
 fn now() -> i64 {
@@ -55,11 +75,14 @@ async fn sends_replays_and_reports_status() {
     let client = client();
     let client_ref = format!("exasms-rust-live-{}", now());
     // +66800000001 always ends as `failed` with a test key.
-    let request = SmsSend::new(
+    let mut request = SmsSend::new(
         ["+66800000001", "0812345678", "not a number"],
         "exasms-rust live test",
     )
     .client_ref(&client_ref);
+    if let Some(sender) = domestic_sender(&client).await {
+        request = request.sender_domestic(sender);
+    }
 
     let estimate = client.sms().estimate(&request).await.unwrap();
     assert_eq!(estimate.recipient, 2);
@@ -130,10 +153,14 @@ async fn sends_replays_and_reports_status() {
 #[ignore]
 async fn batch_estimate_and_schedule_cancel() {
     let client = client();
-    let batch = SmsBatch::new()
+    let sender = domestic_sender(&client).await;
+    let mut batch = SmsBatch::new()
         .message("0812345678", "one")
         .message("0898765432", "")
         .message("0812345678", "again");
+    if let Some(sender) = &sender {
+        batch = batch.sender_domestic(sender);
+    }
     let estimate = client.sms().estimate_batch(&batch).await.unwrap();
     assert_eq!(estimate.recipient, 1);
     let reasons: Vec<_> = estimate
@@ -150,9 +177,12 @@ async fn batch_estimate_and_schedule_cancel() {
         "{reasons:?}"
     );
 
-    let request = SmsSend::new(["0812345678"], "scheduled")
+    let mut request = SmsSend::new(["0812345678"], "scheduled")
         .schedule_at(now() + 3600)
         .client_ref(format!("exasms-rust-live-cancel-{}", now()));
+    if let Some(sender) = sender {
+        request = request.sender_domestic(sender);
+    }
     let sent = client.sms().send(&request).await.unwrap();
     let cancelled = client.campaigns().cancel(&sent.campaign_uid).await.unwrap();
     assert_eq!(cancelled.campaign_uid, sent.campaign_uid);

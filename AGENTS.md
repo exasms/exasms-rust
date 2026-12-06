@@ -4,7 +4,7 @@
 
 ไฟล์นี้เขียนเป็นภาษาไทย เพราะทีมพัฒนาหลักเป็นคนไทย แต่ชื่อในโค้ด ชื่อ type และชื่อฟิลด์เป็นภาษาอังกฤษ ส่วน rustdoc, README และ CHANGELOG เขียนเป็นภาษาอังกฤษ เพราะลูกค้าทั่วโลกอ่าน
 
-> **สถานะ: ระยะ 1–3 เสร็จแล้ว ระยะ 4 เหลือรัน live test ด้วย key ทดสอบ และ publish** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
+> **สถานะ: ระยะ 1–3 เสร็จแล้ว ระยะ 4 เหลือแค่ publish ขึ้น crates.io (เมื่อเจ้าของสั่ง)** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
 
 ## ความสัมพันธ์กับระบบ ExaSMS
 
@@ -101,7 +101,7 @@ examples/         send_sms.rs, batch.rs, balance.rs, voice.rs, message_status.rs
 tests/
   fixtures/openapi-1.2.0.json
   client.rs       ตรวจ header, envelope, retry, timeout และการไล่หน้ากับ mock server (axum)
-  live.rs         #[ignore] ใช้ EXASMS_TEST_KEY
+  live.rs         #[ignore] ใช้ EXASMS_TEST_KEY และเลือกชื่อผู้ส่งจาก senders().list() ถ้าองค์กรไม่มีชื่อเริ่มต้น
 scripts/update-openapi.sh
 docs/guide.md     คู่มือการใช้งาน (ภาษาไทย)
 CHANGELOG.md
@@ -138,7 +138,7 @@ CHANGELOG.md
 - [x] **ระยะ 1: โครงและแกนหลัก** `Cargo.toml`, `Client` และ `ClientBuilder`, transport, envelope, `Error` และ `ErrorCode`, `Satang`, enum ใน `types.rs`, `credit().balance()` และ `rates()`, fixture และ contract test ชุดแรก, `ci.yml`
 - [x] **ระยะ 2: ส่งข้อความ** `sms().send()`, `batch()`, `estimate()`, `estimate_batch()`, `voice().send()`, `estimate()`, `voices()`, `senders().list()` และนโยบาย retry ตาม `client_ref` พร้อม test กับ mock server
 - [x] **ระยะ 3: ติดตามผลและ callback** `messages().status()`, `list()`, `pages()`, `campaigns().cancel()`, module `webhook` และ `examples/webhook_axum.rs`
-- [ ] **ระยะ 4: เอกสารและ release** เสร็จแล้ว: rustdoc ครบ (`missing_docs`), ตัวอย่างใน `examples/`, README และคู่มือตรงกับโค้ด, `spec-drift.yml`, `tests/live.rs` และ `CHANGELOG.md` ที่เหลือ: รัน live test ด้วย key ทดสอบให้ผ่าน, ให้ CI ผ่านบน GitHub, เช็กชื่อ `exasms` บน crates.io แล้ว publish เวอร์ชันแรก (เมื่อเจ้าของสั่ง)
+- [ ] **ระยะ 4: เอกสารและ release** เสร็จแล้ว: rustdoc ครบ (`missing_docs`), ตัวอย่างใน `examples/`, README และคู่มือตรงกับโค้ด, `spec-drift.yml`, `tests/live.rs` และ `CHANGELOG.md` live test ผ่านกับ production ด้วย key ทดสอบ (2026-12-06, 0.1.2), CI ผ่านบน GitHub, ชื่อ `exasms` บน crates.io ยังว่าง (เช็ก 2026-12-06) และ `cargo publish --dry-run` ผ่าน ที่เหลือ: publish เวอร์ชันแรก (เมื่อเจ้าของสั่ง ต้อง `cargo login` ด้วย token ของเจ้าของเอง)
 
 ### การตัดสินใจ
 
@@ -160,7 +160,7 @@ CHANGELOG.md
 
 ห้ามตัดสินเรื่องเหล่านี้เองโดยไม่ถามเจ้าของก่อน
 
-- ชื่อ `exasms` บน crates.io ยังว่างอยู่หรือไม่ ถ้าไม่ว่างจะใช้ `exasms-sdk`
+- ชื่อ `exasms` บน crates.io ยังว่างตอนเช็ก (2026-12-06) แต่ยังไม่ได้จองจนกว่าจะ publish ถ้าถูกใช้ไปก่อนจะใช้ `exasms-sdk`
 - จะทำคู่มือภาษาอังกฤษ (`docs/guide.en.md`) ด้วยหรือไม่
 - feature `blocking` และ feature `time` (แปลงเวลาเป็น `time::OffsetDateTime`) จะทำในเวอร์ชันไหน
 - เมื่อ ExaSMS เพิ่ม endpoint สำหรับรายการเคลื่อนไหวของเครดิตใน v1 จะเพิ่มใน SDK เวอร์ชันไหน
