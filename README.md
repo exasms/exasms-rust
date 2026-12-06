@@ -2,7 +2,7 @@
 
 Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public API: send SMS and voice messages, check delivery status, credit balance, and rates, and verify callbacks.
 
-> **Status: `0.1.0` is written and tested, but not on crates.io yet.** Install it from GitHub for now; follow the progress in [AGENTS.md → Plan](AGENTS.md#plan).
+> **Status: `0.1.1` is written and tested, but not on crates.io yet.** Install it from GitHub for now; follow the progress in [AGENTS.md → Plan](AGENTS.md#plan).
 
 - Covers every endpoint of ExaSMS API `v1` (spec `1.2.0`)
 - Async, built on `reqwest` with `rustls` (needs a Tokio runtime)
@@ -14,7 +14,7 @@ Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public
 
 ## Install
 
-Until `0.1.0` is published, add it from GitHub:
+Until the crate is published, add it from GitHub:
 
 ```toml
 [dependencies]
@@ -208,7 +208,7 @@ Report a security problem privately to ExaSMS instead of opening a public issue.
 
 `exasms` คือ Rust library อย่างเป็นทางการสำหรับเชื่อมระบบของคุณกับ ExaSMS public API (`/api/v1/`) ใช้ส่ง SMS และข้อความเสียง ดูสถานะข้อความ ดูเครดิตคงเหลือและราคา และตรวจลายเซ็นของ callback
 
-- **สถานะ:** เวอร์ชัน `0.1.0` เขียนและทดสอบแล้ว แต่ยังไม่ได้ publish ขึ้น crates.io ระหว่างนี้ติดตั้งจาก GitHub ตามหัวข้อ [Install](#install)
+- **สถานะ:** เวอร์ชัน `0.1.1` เขียนและทดสอบแล้ว แต่ยังไม่ได้ publish ขึ้น crates.io ระหว่างนี้ติดตั้งจาก GitHub ตามหัวข้อ [Install](#install)
 - เงินเป็นสตางค์แบบจำนวนเต็มเสมอ (`Satang`, `100` = 1 บาท)
 - ใส่ `client_ref` ทุกครั้งที่ส่งข้อความ SDK จะ retry ให้อย่างปลอดภัยโดยไม่ส่งและไม่ตัดเครดิตซ้ำ
 - ใช้ key ทดสอบ (`exk_test_`) ระหว่างพัฒนา ไม่มีการส่งจริงและไม่ตัดเครดิต

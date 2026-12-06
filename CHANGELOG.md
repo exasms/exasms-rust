@@ -2,7 +2,13 @@
 
 All notable changes to the `exasms` crate are listed here. The crate follows [Semantic Versioning](https://semver.org/); while it is `0.x`, a breaking change raises the minor version.
 
-## Unreleased
+## 0.1.1 — 2026-12-06
+
+Not published yet.
+
+- Dependencies: require `serde` 1.0.229, `serde_json` 1.0.154, and `tokio` 1.54.1, the versions the tests run with. `hmac` stays at 0.12 and `sha2` at 0.10 to keep Rust 1.85 as the minimum.
+
+## 0.1.0 — 2026-12-06
 
 First version, for ExaSMS API `v1` spec `1.2.0` (not published yet).
 
