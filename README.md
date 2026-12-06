@@ -2,7 +2,7 @@
 
 Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public API: send SMS and voice messages, check delivery status, credit balance, and rates, and verify callbacks.
 
-> **Status: in development.** The crate is not on crates.io yet. This README describes the API that version `0.1.0` will ship; follow the progress in [AGENTS.md → Plan](AGENTS.md#plan).
+> **Status: `0.1.0` is written and tested, but not on crates.io yet.** Install it from GitHub for now; follow the progress in [AGENTS.md → Plan](AGENTS.md#plan).
 
 - Covers every endpoint of ExaSMS API `v1` (spec `1.2.0`)
 - Async, built on `reqwest` with `rustls` (needs a Tokio runtime)
@@ -34,7 +34,7 @@ cargo add exasms
 | `rustls` | yes | TLS with rustls |
 | `native-tls` | no | TLS with the platform's library instead of rustls |
 
-Callback verification only: `exasms = { version = "0.1", default-features = false }`.
+Callback verification only: `exasms = { version = "0.1", default-features = false }`. The `client` feature needs `rustls` or `native-tls`.
 
 The minimum supported Rust version is 1.85.
 
@@ -165,14 +165,14 @@ async fn exasms_callback(headers: HeaderMap, body: Bytes) -> StatusCode {
 }
 ```
 
-More in the [usage guide](docs/guide.md) (Thai).
+Runnable programs are in [examples/](examples/) (`cargo run --example send_sms`), and every step is in the [usage guide](docs/guide.md) (Thai).
 
 ## Good to know
 
 - **Money** is `Satang` (`i64`, `100` = 1 THB). `Display` prints baht with two decimals.
 - **Time** is Unix seconds (`i64`, UTC). A time that has not happened yet is `None`.
 - **Phone numbers** may be E.164 (`+66812345678`) or national (`0812345678`) with `country("TH")`; without a country, the organization's country is used. Invalid, duplicate, and opted-out numbers do not fail the request: they are listed in `skipped` and not charged.
-- **Retries**: by default a failed request is retried twice (network errors, HTTP 5xx, `RateLimitExceeded`, `SystemMaintenance`) with backoff. A request that sends messages is retried only when it has a `client_ref`; the API then answers a repeat with the first result and `is_replay: true`. Change it with `Client::builder(key).max_retries(n)`.
+- **Retries**: by default a failed request is retried twice (network errors, timeouts, HTTP 5xx and 429, `RateLimitExceeded`, `SystemMaintenance`), waiting 0.5 s and then 1 s. Cancelling a campaign is never retried. A request that sends messages is retried only when it has a `client_ref`; the API then answers a repeat with the first result and `is_replay: true`. Change it with `Client::builder(key).max_retries(n)`.
 - **Forward compatible**: ExaSMS adds only optional fields and new endpoints within `v1`. Every enum has an `Unknown` value and every error code an `Other` value, so a new value from the server does not break your build or your program.
 - **Rate limit**: by default 120 requests per minute per key, and up to 1,000 recipients per request. Put many recipients in one request instead of one request each.
 
@@ -185,11 +185,12 @@ let client = exasms::Client::builder("exk_live_xxxxxxxx")
     .base_url("https://api.exasms.com/v1/")   // the default
     .timeout(Duration::from_secs(30))         // the default
     .max_retries(2)                           // the default; 0 turns retries off
+    .retry_delay(Duration::from_millis(500))  // the default; doubles per retry, at most 8 s
     .user_agent("my-shop/2.1")                // added after exasms-rust/<version>
     .build()?;
 ```
 
-`Client::from_env()` reads `EXASMS_API_KEY` and, when set, `EXASMS_BASE_URL`. A `Client` is cheap to clone and safe to share between tasks; create one and reuse it.
+`Client::from_env()` reads `EXASMS_API_KEY` and, when set, `EXASMS_BASE_URL`. `http_client(reqwest::Client)` lets you bring your own client, for example with a proxy. A `Client` is cheap to clone and safe to share between tasks; create one and reuse it.
 
 ## Versions
 
@@ -207,7 +208,7 @@ Report a security problem privately to ExaSMS instead of opening a public issue.
 
 `exasms` คือ Rust library อย่างเป็นทางการสำหรับเชื่อมระบบของคุณกับ ExaSMS public API (`/api/v1/`) ใช้ส่ง SMS และข้อความเสียง ดูสถานะข้อความ ดูเครดิตคงเหลือและราคา และตรวจลายเซ็นของ callback
 
-- **สถานะ:** กำลังพัฒนา ยังไม่ได้ publish ขึ้น crates.io ระหว่างนี้ติดตั้งจาก GitHub ตามหัวข้อ [Install](#install)
+- **สถานะ:** เวอร์ชัน `0.1.0` เขียนและทดสอบแล้ว แต่ยังไม่ได้ publish ขึ้น crates.io ระหว่างนี้ติดตั้งจาก GitHub ตามหัวข้อ [Install](#install)
 - เงินเป็นสตางค์แบบจำนวนเต็มเสมอ (`Satang`, `100` = 1 บาท)
 - ใส่ `client_ref` ทุกครั้งที่ส่งข้อความ SDK จะ retry ให้อย่างปลอดภัยโดยไม่ส่งและไม่ตัดเครดิตซ้ำ
 - ใช้ key ทดสอบ (`exk_test_`) ระหว่างพัฒนา ไม่มีการส่งจริงและไม่ตัดเครดิต

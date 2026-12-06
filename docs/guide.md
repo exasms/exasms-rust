@@ -2,7 +2,7 @@
 
 คู่มือนี้อธิบายวิธีใช้ crate `exasms` เชื่อมระบบของคุณกับ ExaSMS public API ตั้งแต่ติดตั้ง ส่ง SMS และข้อความเสียง ติดตามสถานะ รับ callback ไปจนถึงจัดการ error
 
-> **สถานะ: กำลังพัฒนา** crate ยังไม่ได้ publish ขึ้น crates.io คู่มือนี้อธิบาย API ของเวอร์ชัน `0.1.0` ตามแผนใน [AGENTS.md](../AGENTS.md#plan) ถ้าโค้ดจริงต่างจากคู่มือ ให้ถือว่าโค้ดและ rustdoc ถูกต้อง และแจ้งให้แก้คู่มือ
+> **สถานะ:** เวอร์ชัน `0.1.0` เขียนและทดสอบแล้ว แต่ยังไม่ได้ publish ขึ้น crates.io ถ้าโค้ดต่างจากคู่มือ ให้ถือว่าโค้ดและ rustdoc ถูกต้อง และแจ้งให้แก้คู่มือ ตัวอย่างที่รันได้จริงอยู่ใน [examples/](../examples/)
 
 เอกสาร API ฉบับเต็ม (ทุกฟิลด์ ทุก error code) อยู่ที่ <https://app.exasms.com/developers/>
 
@@ -82,6 +82,7 @@ let client = Client::builder(api_key)
     .base_url("https://api.exasms.com/v1/") // ค่าเริ่มต้น
     .timeout(Duration::from_secs(30))       // ค่าเริ่มต้น
     .max_retries(2)                         // ค่าเริ่มต้น ตั้ง 0 เพื่อปิด retry
+    .retry_delay(Duration::from_millis(500)) // ค่าเริ่มต้น รอนานขึ้นเท่าตัวทุกครั้ง ไม่เกิน 8 วินาที
     .user_agent("my-shop/2.1")              // ต่อท้าย exasms-rust/<version>
     .build()?;
 ```
@@ -89,6 +90,7 @@ let client = Client::builder(api_key)
 - `Client::new` และ `build()` ตอบ `Error::Config` ถ้า key ไม่ได้ขึ้นต้นด้วย `exk_live_` หรือ `exk_test_`
 - `Client` clone ได้ถูกและใช้ร่วมกันหลาย task ได้ ให้สร้างครั้งเดียวตอนเริ่มโปรแกรม แล้วส่งต่อ (เช่น ใส่ใน state ของ axum) อย่าสร้างใหม่ทุก request
 - base URL `https://app.exasms.com/api/v1/` ใช้ได้เหมือนกัน
+- ใช้ `reqwest::Client` ของคุณเองได้ด้วย `.http_client(...)` (เช่น ต้องผ่าน proxy) client นั้นต้องไม่ตาม redirect
 
 ## ส่ง SMS
 
@@ -326,7 +328,9 @@ let app = Router::new()
 
 **ใช้กับ framework อื่น** ทุก framework ใช้ได้ ขอแค่ได้ body ดิบเป็น `&[u8]` และค่าของ header `X-ExaSMS-Signature` (`webhook::SIGNATURE_HEADER`) header อื่นที่ส่งมาคือ `X-ExaSMS-Event` (`message.status` หรือ `test`) และ `X-ExaSMS-Delivery` (เหมือน `delivery_uid`)
 
-**ทดสอบโค้ดรับ callback** ใช้ `webhook::verify_at(secret, signature, body, now, tolerance)` กำหนดเวลาเองได้ หรือ `webhook::parse(body)` อ่าน body โดยไม่ตรวจลายเซ็น (ใช้ใน test เท่านั้น)
+**ทดสอบโค้ดรับ callback** สร้างลายเซ็นแบบเดียวกับ ExaSMS ด้วย `webhook::sign(secret, stamp, body)` แล้วส่งเข้า handler ของคุณ ตรวจโดยกำหนดเวลาเองได้ด้วย `webhook::verify_at(secret, signature, body, now, tolerance)` และอ่าน body โดยไม่ตรวจลายเซ็นด้วย `webhook::parse(body)` (ใช้ใน test เท่านั้น)
+
+ตัวอย่าง server ที่รันได้: `EXASMS_CALLBACK_SECRET=whsec_xxxxxxxx cargo run --example webhook_axum`
 
 ## เครดิต ราคา และชื่อผู้ส่ง
 
@@ -410,11 +414,12 @@ error ที่พบบ่อยและสิ่งที่ควรทำ:
 
 | Request | Retry เมื่อ |
 | --- | --- |
-| `sms().send`, `sms().batch`, `voice().send` **ที่มี** `client_ref` | เครือข่ายล้ม, timeout, HTTP 5xx, `RateLimitExceeded`, `SystemMaintenance` |
+| `sms().send`, `sms().batch`, `voice().send` **ที่มี** `client_ref` | เครือข่ายล้ม, timeout, HTTP 5xx หรือ 429, `RateLimitExceeded`, `SystemMaintenance` |
 | `sms().send`, `sms().batch`, `voice().send` **ที่ไม่มี** `client_ref` | ไม่ retry เลย (คืน error ให้คุณตัดสินเอง) |
-| endpoint อื่นทั้งหมด (อ่านอย่างเดียวและ estimate) | เครือข่ายล้ม, timeout, HTTP 5xx, `RateLimitExceeded`, `SystemMaintenance` |
+| `campaigns().cancel` | ไม่ retry เลย เพราะถ้าคำตอบแรกหายไประหว่างทาง ครั้งที่สองจะได้ `InvalidStateTransition` ทั้งที่ยกเลิกสำเร็จแล้ว |
+| endpoint อื่นทั้งหมด (อ่านอย่างเดียวและ estimate) | เครือข่ายล้ม, timeout, HTTP 5xx หรือ 429, `RateLimitExceeded`, `SystemMaintenance` |
 
-error อื่น เช่น `InsufficientCredit` หรือ `InvalidInput` ไม่ retry เพราะส่งซ้ำก็ได้ผลเดิม ปิด retry ทั้งหมดได้ด้วย `.max_retries(0)`
+รอ 0.5 วินาทีก่อน retry ครั้งแรก แล้วนานขึ้นเท่าตัวทุกครั้ง (ไม่เกิน 8 วินาที) error อื่น เช่น `InsufficientCredit` หรือ `InvalidInput` ไม่ retry เพราะส่งซ้ำก็ได้ผลเดิม ปิด retry ทั้งหมดได้ด้วย `.max_retries(0)`
 
 ## Key ทดสอบ
 

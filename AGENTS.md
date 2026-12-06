@@ -4,7 +4,7 @@
 
 ไฟล์นี้เขียนเป็นภาษาไทย เพราะทีมพัฒนาหลักเป็นคนไทย แต่ชื่อในโค้ด ชื่อ type และชื่อฟิลด์เป็นภาษาอังกฤษ ส่วน rustdoc, README และ CHANGELOG เขียนเป็นภาษาอังกฤษ เพราะลูกค้าทั่วโลกอ่าน
 
-> **สถานะ: กำลังพัฒนา ยังไม่มีโค้ด** ทำตามลำดับระยะใน [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
+> **สถานะ: ระยะ 1–3 เสร็จแล้ว ระยะ 4 เหลือรัน live test ด้วย key ทดสอบ และ publish** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
 
 ## ความสัมพันธ์กับระบบ ExaSMS
 
@@ -17,16 +17,19 @@
 
 ```bash
 cargo fmt --all --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features                       # ไม่เรียกเครือข่าย
+RUSTFLAGS="-D warnings" cargo clippy --all-targets
+RUSTFLAGS="-D warnings" cargo clippy --all-targets --no-default-features
+cargo test                                      # unit, contract, mock server, doctest: ไม่เรียกเครือข่ายภายนอก
 cargo test --no-default-features                # เฉพาะ webhook ไม่มี HTTP client
-cargo doc --no-deps --all-features
-cargo +1.85 check --all-features                # MSRV
-EXASMS_TEST_KEY=exk_test_... cargo test --all-features -- --ignored   # live test กับ production ด้วย key ทดสอบเท่านั้น
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+cargo +1.85 check --all-targets                 # MSRV (rustup toolchain install 1.85 --profile minimal)
+EXASMS_TEST_KEY=exk_test_... cargo test --test live -- --ignored --test-threads 1   # live test กับ production ด้วย key ทดสอบเท่านั้น
 scripts/update-openapi.sh                       # ดึงสเปกล่าสุดมาเป็น fixture ใหม่
 ```
 
-ก่อนจบงานทุกครั้ง ให้รันสี่คำสั่งแรกให้ผ่าน และบอกให้ชัดว่าอะไรยังไม่ได้ตรวจ (เช่น ไม่ได้รัน live test)
+`--all-features` เปิด `native-tls` ซึ่งต้องมี OpenSSL สำหรับ build (`libssl-dev`) ถ้าเครื่องไม่มี ให้รันแบบ feature ปกติ CI ตรวจ `native-tls` ให้แล้ว
+
+ก่อนจบงานทุกครั้ง ให้รันทุกคำสั่งยกเว้น live test และ script ให้ผ่าน และบอกให้ชัดว่าอะไรยังไม่ได้ตรวจ (เช่น ไม่ได้รัน live test)
 
 ## กฎที่พลาดได้ง่าย
 
@@ -36,10 +39,10 @@ scripts/update-openapi.sh                       # ดึงสเปกล่า
 - **เวลาเป็น Unix seconds** ฟิลด์เวลาเป็น `i64` ค่า `0` ของ server แปลว่า "ยังไม่มี" และแปลงเป็น `Option<i64>` (`None`) ด้วย deserializer กลางตัวเดียว ห้ามใช้เวลาท้องถิ่นของเครื่อง
 - **ตัดสิน error ด้วย code เท่านั้น** `int_status = 0` กลายเป็น `Error::Api(ApiError { code, name, message })` `txt_message` เป็นคำอธิบายที่เปลี่ยนได้ ห้ามใช้ในตรรกะของ SDK รายการ `ErrorCode` ต้องตรงกับตารางในสเปกทุกตัว error ของ HTTP เป็น HTTP 200 เสมอ HTTP status อื่นถือเป็น `Error::Transport`
 - **ห้ามส่ง SMS ซ้ำเพราะ retry** คำสั่งที่ส่งข้อความ (`sms/send`, `sms/batch`, `voice/send`) retry ได้เฉพาะเมื่อ request มี `client_ref` เพราะ server คืนผลครั้งแรกพร้อม `is_replay: true` แทนการส่งซ้ำ ถ้าไม่มี `client_ref` ห้าม retry เลยแม้ timeout endpoint ที่อ่านอย่างเดียวและ estimate retry ได้เสมอ retry เฉพาะเครือข่ายล้ม, HTTP 5xx, `RateLimitExceeded` (206) และ `SystemMaintenance` (2) แบบ backoff
-- **ห้าม log หรือแสดงข้อมูลลับ** API key, callback secret, เบอร์โทรและเนื้อความ ห้ามอยู่ใน log, `Display` ของ error หรือ `Debug` (`Debug` ของ `Client` แสดงแค่ `exk_live_…` หรือ `exk_test_…`) ตัวอย่างทุกที่ใช้ค่าสมมติ: `exk_test_xxxxxxxx`, `whsec_xxxxxxxx`, `+66812345678`, `0812345678`
+- **ห้าม log หรือแสดงข้อมูลลับ** crate ไม่ log อะไรเลย API key และ callback secret ห้ามอยู่ใน `Debug` หรือ `Display` ใดๆ (`Debug` ของ `Client` และ `ClientBuilder` แสดงแค่ `exk_live_…` หรือ `exk_test_…` และ header `Authorization` ตั้งเป็น sensitive) ข้อความของ error ห้ามมีค่าจาก request หรือ response (`DecodeError::from_json` บอกแค่ตำแหน่งและชนิดของปัญหา) ส่วน `Debug` ของ request และ response แสดงข้อมูลของลูกค้าได้ เพราะลูกค้าเป็นคนเลือกเองว่าจะ log หรือไม่ ตัวอย่างทุกที่ใช้ค่าสมมติ: `exk_test_xxxxxxxx`, `whsec_xxxxxxxx`, `+66812345678`, `0812345678`
 - **ตรวจลายเซ็น callback แบบเดียวกับ server** header `X-ExaSMS-Signature: t=<unix seconds>,v1=<hex>` โดย `v1` คือ HMAC-SHA256 ของ `"<t>.<body>"` ใช้ secret **ทั้งสตริงรวม `whsec_`** เป็น key เทียบแบบ constant time ปฏิเสธ `t` ที่ห่างจากเวลาปัจจุบันเกิน 300 วินาที และตรวจกับ body ดิบก่อน parse JSON ต้องมี test vector ที่สร้างจาก `exasms_api::callback::sign` ใน monorepo
 - **test ปกติไม่เรียกเครือข่าย** ใช้ mock HTTP server ในเครื่อง live test เป็น `#[ignore]` อ่าน `EXASMS_TEST_KEY` และต้องปฏิเสธ key ที่ไม่ขึ้นต้นด้วย `exk_test_` ห้ามรันด้วย key จริง
-- **dependency น้อยที่สุด** HTTP ใช้ `reqwest` (`default-features = false`) อยู่หลัง feature `client` ห้ามบังคับใช้ `tokio` (ใส่ได้แค่ใน dev-dependencies) ห้ามใส่ type ของ `reqwest` ใน API สาธารณะ ยกเว้น `ClientBuilder::http_client` เวอร์ชันของ dependency เพิ่มได้เมื่อจำเป็นเท่านั้น MSRV คือ 1.85 (edition 2024) การขึ้น MSRV นับเป็นการเปลี่ยนแบบ minor
+- **dependency น้อยที่สุด** HTTP ใช้ `reqwest` (`default-features = false`) อยู่หลัง feature `client` และ `tokio` ใช้ได้แค่ feature `time` (รอระหว่าง retry) เป็น optional ใต้ `client` เพราะ `reqwest` ต้องใช้ Tokio อยู่แล้ว feature อื่นของ tokio ใส่ได้แค่ใน dev-dependencies ห้ามใส่ type ของ `reqwest` ใน API สาธารณะ ยกเว้น `ClientBuilder::http_client` ใช้ `hmac` 0.12 และ `sha2` 0.10 เพราะ `sha2` 0.11 ต้องการ Rust 1.88 เวอร์ชันของ dependency เพิ่มได้เมื่อจำเป็นเท่านั้น MSRV คือ 1.85 (edition 2024) การขึ้น MSRV นับเป็นการเปลี่ยนแบบ minor
 - **เวอร์ชันของ SDK แยกจากเวอร์ชันของ API** crate ใช้ SemVer ของตัวเอง ระหว่าง `0.x` การเปลี่ยนที่เข้ากันไม่ได้ขึ้น minor ค่าคงที่ `API_VERSION` บอกเวอร์ชันสเปกที่ SDK รองรับ ทุก release เขียน CHANGELOG
 - **เอกสารเปลี่ยนพร้อมโค้ด** ทุก item สาธารณะมี rustdoc และมีตัวอย่างอย่างน้อยหนึ่งตัวต่อ method เมื่อพฤติกรรมเปลี่ยน ให้อัปเดต README, [docs/guide.md](docs/guide.md) และ CHANGELOG ใน change เดียวกัน ตัวอย่างใน README และคู่มือต้องตรงกับ API จริง (ตรวจด้วย `examples/` ที่ compile ได้)
 - **commit, push และ publish เมื่อถูกสั่งเท่านั้น** ใช้ Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore(release): 0.1.0`) ห้ามรัน `cargo publish` ถ้าเจ้าของไม่ได้สั่ง
@@ -83,7 +86,7 @@ src/
   error.rs        Error, ApiError, ErrorCode, TransportError, DecodeError
   money.rs        Satang
   types.rs        MessageState, CampaignState, Channel, RouteType, Category, Source, SkipReason, Encoding
-  serde_util.rs   ค่า 0 → None ของเวลา, enum แบบมี Unknown
+  serde_util.rs   ค่า 0 → None ของเวลา, "" → None ของข้อความ, null → [] ของรายการ
   transport.rs    POST JSON, แกะ envelope, retry, User-Agent
   sms.rs          SmsSend, SmsBatch, SendResult, SentMessage, Skipped, Estimate, ...
   voice.rs        VoiceSend, Voice
@@ -91,13 +94,12 @@ src/
   campaign.rs     Cancelled
   credit.rs       Balance, Rates, CountryPrice
   sender.rs       Sender
-  webhook.rs      verify, verify_at, parse, verify_event, Event, VerifyError (ไม่ต้องใช้ feature client)
+  webhook.rs      verify, verify_at, sign, parse, verify_event, Event, VerifyError (ไม่ต้องใช้ feature client) และ test vector จาก server
+  contract.rs     #[cfg(test)] ตรวจกับสเปก (อยู่ใน src เพื่อใช้ type ภายในได้)
 examples/         send_sms.rs, batch.rs, balance.rs, voice.rs, message_status.rs, webhook_axum.rs
 tests/
   fixtures/openapi-1.2.0.json
-  contract.rs     ตรวจกับสเปก
-  client.rs       ตรวจ transport, envelope และ retry กับ mock server
-  webhook.rs      test vector ของลายเซ็น
+  client.rs       ตรวจ header, envelope, retry, timeout และการไล่หน้ากับ mock server (axum)
   live.rs         #[ignore] ใช้ EXASMS_TEST_KEY
 scripts/update-openapi.sh
 docs/guide.md     คู่มือการใช้งาน (ภาษาไทย)
@@ -121,21 +123,21 @@ CHANGELOG.md
 
 ### กันไม่ให้ SDK กับ API ไม่ตรงกัน
 
-- `tests/contract.rs`
+- `src/contract.rs`
   - ทุก `operationId` ในสเปกมี method ใน SDK (ตารางคู่ในโค้ด test)
   - ทุก schema ของ response: สร้าง JSON ที่มีทุกฟิลด์ตามสเปก deserialize แล้ว serialize กลับ key ที่หายแปลว่า struct ขาดฟิลด์
   - ทุก request ที่ตั้งค่าครบ: key ที่ serialize ออกมาต้องอยู่ใน `properties` ของ schema นั้น
   - ค่าของ `ErrorCode` และสถานะตรงกับตารางในคำอธิบายของสเปก
-- `tests/webhook.rs` ใช้ test vector จาก server ทั้งกรณีถูก ลายเซ็นผิด body ถูกแก้ และเวลาเกิน
-- CI `ci.yml`: fmt, clippy, test (ทั้ง default และ `--no-default-features`), doc, MSRV 1.85 บน Linux, macOS และ Windows
+- test ใน `src/webhook.rs` ใช้ test vector ที่สร้างด้วย `exasms_api::callback::sign` ของ server ทั้งกรณีถูก ลายเซ็นผิด body ถูกแก้ เวลาเกิน และ secret ว่าง
+- CI `ci.yml`: fmt, clippy, doc บน Linux, test (default, `--no-default-features` และ `native-tls`) บน Linux, macOS และ Windows และ MSRV 1.85
 - CI `spec-drift.yml` รายสัปดาห์: ดึงสเปกจาก production มาเทียบกับ fixture ถ้าต่างให้ล้ม
 
 ### ระยะการพัฒนา
 
-- [ ] **ระยะ 1: โครงและแกนหลัก** `Cargo.toml`, `Client` และ `ClientBuilder`, transport, envelope, `Error` และ `ErrorCode`, `Satang`, enum ใน `types.rs`, `credit().balance()` และ `rates()`, fixture และ contract test ชุดแรก, `ci.yml`
-- [ ] **ระยะ 2: ส่งข้อความ** `sms().send()`, `batch()`, `estimate()`, `estimate_batch()`, `voice().send()`, `estimate()`, `voices()`, `senders().list()` และนโยบาย retry ตาม `client_ref` พร้อม test กับ mock server
-- [ ] **ระยะ 3: ติดตามผลและ callback** `messages().status()`, `list()`, `pages()`, `campaigns().cancel()`, module `webhook` และ `examples/webhook_axum.rs`
-- [ ] **ระยะ 4: เอกสารและ release** rustdoc ครบ, ตัวอย่างใน `examples/` ครบ, README และคู่มือตรงกับโค้ด, `spec-drift.yml`, live test ด้วย key ทดสอบ, `CHANGELOG.md` แล้ว `0.1.0` (publish เมื่อเจ้าของสั่ง)
+- [x] **ระยะ 1: โครงและแกนหลัก** `Cargo.toml`, `Client` และ `ClientBuilder`, transport, envelope, `Error` และ `ErrorCode`, `Satang`, enum ใน `types.rs`, `credit().balance()` และ `rates()`, fixture และ contract test ชุดแรก, `ci.yml`
+- [x] **ระยะ 2: ส่งข้อความ** `sms().send()`, `batch()`, `estimate()`, `estimate_batch()`, `voice().send()`, `estimate()`, `voices()`, `senders().list()` และนโยบาย retry ตาม `client_ref` พร้อม test กับ mock server
+- [x] **ระยะ 3: ติดตามผลและ callback** `messages().status()`, `list()`, `pages()`, `campaigns().cancel()`, module `webhook` และ `examples/webhook_axum.rs`
+- [ ] **ระยะ 4: เอกสารและ release** เสร็จแล้ว: rustdoc ครบ (`missing_docs`), ตัวอย่างใน `examples/`, README และคู่มือตรงกับโค้ด, `spec-drift.yml`, `tests/live.rs` และ `CHANGELOG.md` ที่เหลือ: รัน live test ด้วย key ทดสอบให้ผ่าน, ให้ CI ผ่านบน GitHub, เช็กชื่อ `exasms` บน crates.io แล้ว publish `0.1.0` (เมื่อเจ้าของสั่ง)
 
 ### การตัดสินใจ
 

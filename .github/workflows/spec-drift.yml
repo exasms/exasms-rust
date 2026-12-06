@@ -1,0 +1,28 @@
+name: Spec drift
+
+# Fails when the live API spec differs from the one the crate was built against.
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare with the production spec
+        run: |
+          VERSION="$(sed -n 's/^pub const API_VERSION: &str = "\(.*\)";/\1/p' src/lib.rs)"
+          curl -fsS https://api.exasms.com/v1/openapi.json -o live.json
+          python3 - "$VERSION" <<'PY'
+          import json, sys
+          version = sys.argv[1]
+          fixture = json.load(open(f"tests/fixtures/openapi-{version}.json"))
+          live = json.load(open("live.json"))
+          if live != fixture:
+              print(f"The live spec ({live['info']['version']}) differs from tests/fixtures/openapi-{version}.json.")
+              print("Run scripts/update-openapi.sh and update the crate (see AGENTS.md).")
+              sys.exit(1)
+          print(f"The live spec matches {version}.")
+          PY

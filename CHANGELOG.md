@@ -4,4 +4,11 @@ All notable changes to the `exasms` crate are listed here. The crate follows [Se
 
 ## Unreleased
 
-- Plan, README, and usage guide for `0.1.0`, which covers ExaSMS API `v1` spec `1.2.0`. No code yet.
+First version, for ExaSMS API `v1` spec `1.2.0` (not published yet).
+
+- `Client` and `ClientBuilder`: API key check, base URL, timeout, retries, user agent, and your own `reqwest::Client`.
+- Every `v1` endpoint: `sms().send`, `batch`, `estimate`, `estimate_batch`; `voice().send`, `estimate`, `voices`; `messages().status`, `list`, `pages`; `campaigns().cancel`; `credit().balance`, `rates`; `senders().list`.
+- `Satang` for money, `Option<i64>` for times that have not happened, and enums with an `Unknown` value for every text value of the API.
+- `Error` with `ErrorCode` for every API error code, and safe retries: a request that sends messages is retried only with a `client_ref`.
+- `webhook`: `verify`, `verify_at`, `sign`, `parse`, and `verify_event` for callbacks, without the `client` feature.
+- Contract tests against the API spec, tests against a mock API, live tests with a test key, and examples.

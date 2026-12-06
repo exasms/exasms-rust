@@ -1,0 +1,59 @@
+[package]
+name = "exasms"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Official Rust client for the ExaSMS public API: SMS and voice messages, delivery status, credit, and callback verification"
+license = "MIT"
+repository = "https://github.com/exasms/exasms-rust"
+homepage = "https://app.exasms.com/developers/"
+documentation = "https://docs.rs/exasms"
+readme = "README.md"
+keywords = ["sms", "exasms", "voice", "api-client", "thailand"]
+categories = ["api-bindings", "web-programming::http-client"]
+exclude = [".github/", "scripts/", "tests/fixtures/"]
+
+[features]
+default = ["client", "rustls"]
+# The HTTP client (`Client` and every endpoint). `webhook` works without it.
+client = ["dep:reqwest", "dep:tokio"]
+# TLS with rustls.
+rustls = ["client", "reqwest?/rustls"]
+# TLS with the platform's library instead of rustls.
+native-tls = ["client", "reqwest?/native-tls"]
+
+[dependencies]
+hmac = "0.12.1"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+sha2 = "0.10.9"
+reqwest = { version = "0.13.5", default-features = false, optional = true }
+# Only for the wait between retries; reqwest already runs on Tokio.
+tokio = { version = "1.47.0", default-features = false, features = ["time"], optional = true }
+
+[dev-dependencies]
+axum = "0.8.9"
+tokio = { version = "1.47.0", features = ["macros", "rt-multi-thread", "net", "time"] }
+
+[package.metadata.docs.rs]
+all-features = true
+
+[[example]]
+name = "send_sms"
+required-features = ["client"]
+
+[[example]]
+name = "batch"
+required-features = ["client"]
+
+[[example]]
+name = "balance"
+required-features = ["client"]
+
+[[example]]
+name = "voice"
+required-features = ["client"]
+
+[[example]]
+name = "message_status"
+required-features = ["client"]
