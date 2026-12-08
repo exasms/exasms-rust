@@ -2,7 +2,7 @@
 
 คู่มือนี้อธิบายวิธีใช้ crate `exasms` เชื่อมระบบของคุณกับ ExaSMS public API ตั้งแต่ติดตั้ง ส่ง SMS และข้อความเสียง ติดตามสถานะ รับ callback ไปจนถึงจัดการ error
 
-> **สถานะ:** เวอร์ชัน `0.1.2` เขียนและทดสอบแล้ว แต่ยังไม่ได้ publish ขึ้น crates.io ถ้าโค้ดต่างจากคู่มือ ให้ถือว่าโค้ดและ rustdoc ถูกต้อง และแจ้งให้แก้คู่มือ ตัวอย่างที่รันได้จริงอยู่ใน [examples/](../examples/)
+> **หมายเหตุ:** crate อยู่บน [crates.io](https://crates.io/crates/exasms) และเอกสาร API ของ crate อยู่ที่ [docs.rs/exasms](https://docs.rs/exasms) ถ้าโค้ดต่างจากคู่มือ ให้ถือว่าโค้ดและ rustdoc ถูกต้อง และแจ้งให้แก้คู่มือ ตัวอย่างที่รันได้จริงอยู่ใน [examples/](../examples/)
 
 เอกสาร API ฉบับเต็ม (ทุกฟิลด์ ทุก error code) อยู่ที่ <https://app.exasms.com/developers/>
 
@@ -37,15 +37,18 @@
 
 ## ติดตั้ง
 
-ระหว่างที่ยังไม่ได้ publish ให้ติดตั้งจาก GitHub
+```bash
+cargo add exasms
+cargo add tokio --features macros,rt-multi-thread
+```
+
+หรือเขียนใน `Cargo.toml`
 
 ```toml
 [dependencies]
-exasms = { git = "https://github.com/exasms/exasms-rust" }
+exasms = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
-
-หลัง publish แล้ว ใช้ `cargo add exasms`
 
 feature ที่เลือกได้:
 

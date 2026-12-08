@@ -2,6 +2,12 @@
 
 All notable changes to the `exasms` crate are listed here. The crate follows [Semantic Versioning](https://semver.org/); while it is `0.x`, a breaking change raises the minor version.
 
+## 0.1.3 — 2026-12-08
+
+First version on crates.io.
+
+- README and guide: install with `cargo add exasms`, and link to docs.rs.
+
 ## 0.1.2 — 2026-12-06
 
 Not published yet.

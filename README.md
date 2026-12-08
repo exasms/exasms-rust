@@ -2,7 +2,7 @@
 
 Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public API: send SMS and voice messages, check delivery status, credit balance, and rates, and verify callbacks.
 
-> **Status: `0.1.2` is written and tested, but not on crates.io yet.** Install it from GitHub for now; follow the progress in [AGENTS.md → Plan](AGENTS.md#plan).
+[![crates.io](https://img.shields.io/crates/v/exasms.svg)](https://crates.io/crates/exasms) [![docs.rs](https://docs.rs/exasms/badge.svg)](https://docs.rs/exasms)
 
 - Covers every endpoint of ExaSMS API `v1` (spec `1.2.0`)
 - Async, built on `reqwest` with `rustls` (needs a Tokio runtime)
@@ -14,19 +14,20 @@ Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public
 
 ## Install
 
-Until the crate is published, add it from GitHub:
+```bash
+cargo add exasms
+cargo add tokio --features macros,rt-multi-thread
+```
+
+or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-exasms = { git = "https://github.com/exasms/exasms-rust" }
+exasms = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-After the release:
-
-```bash
-cargo add exasms
-```
+The API reference is on [docs.rs/exasms](https://docs.rs/exasms).
 
 | Feature | Default | What it does |
 | --- | --- | --- |
@@ -208,7 +209,7 @@ Report a security problem privately to ExaSMS instead of opening a public issue.
 
 `exasms` คือ Rust library อย่างเป็นทางการสำหรับเชื่อมระบบของคุณกับ ExaSMS public API (`/api/v1/`) ใช้ส่ง SMS และข้อความเสียง ดูสถานะข้อความ ดูเครดิตคงเหลือและราคา และตรวจลายเซ็นของ callback
 
-- **สถานะ:** เวอร์ชัน `0.1.2` เขียนและทดสอบแล้ว แต่ยังไม่ได้ publish ขึ้น crates.io ระหว่างนี้ติดตั้งจาก GitHub ตามหัวข้อ [Install](#install)
+- **ติดตั้ง:** `cargo add exasms` จาก [crates.io](https://crates.io/crates/exasms) ตามหัวข้อ [Install](#install) เอกสาร API อยู่ที่ [docs.rs/exasms](https://docs.rs/exasms)
 - เงินเป็นสตางค์แบบจำนวนเต็มเสมอ (`Satang`, `100` = 1 บาท)
 - ใส่ `client_ref` ทุกครั้งที่ส่งข้อความ SDK จะ retry ให้อย่างปลอดภัยโดยไม่ส่งและไม่ตัดเครดิตซ้ำ
 - ใช้ key ทดสอบ (`exk_test_`) ระหว่างพัฒนา ไม่มีการส่งจริงและไม่ตัดเครดิต

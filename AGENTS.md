@@ -4,7 +4,7 @@
 
 ไฟล์นี้เขียนเป็นภาษาไทย เพราะทีมพัฒนาหลักเป็นคนไทย แต่ชื่อในโค้ด ชื่อ type และชื่อฟิลด์เป็นภาษาอังกฤษ ส่วน rustdoc, README และ CHANGELOG เขียนเป็นภาษาอังกฤษ เพราะลูกค้าทั่วโลกอ่าน
 
-> **สถานะ: ระยะ 1–3 เสร็จแล้ว ระยะ 4 เหลือแค่ publish ขึ้น crates.io (เมื่อเจ้าของสั่ง)** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
+> **สถานะ: ระยะ 1–4 เสร็จแล้ว `0.1.3` อยู่บน crates.io (2026-12-08)** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
 
 ## ความสัมพันธ์กับระบบ ExaSMS
 
@@ -46,7 +46,7 @@ scripts/update-openapi.sh                       # ดึงสเปกล่า
 - **เวอร์ชันของ SDK แยกจากเวอร์ชันของ API** crate ใช้ SemVer ของตัวเอง ค่าคงที่ `API_VERSION` บอกเวอร์ชันสเปกที่ SDK รองรับ
 - **ขึ้นเวอร์ชันของ crate ทุกครั้งที่แก้และ build** ทุก change ที่แก้สิ่งที่อยู่ใน package (`src/`, `Cargo.toml`, `Cargo.lock`, `examples/`, `tests/`, README, คู่มือ) ต้องขึ้น `version` ใน `Cargo.toml` ใน commit เดียวกัน รัน `cargo check` ให้ `Cargo.lock` ได้เวอร์ชันใหม่ และเพิ่มหัวข้อของเวอร์ชันนั้นใน CHANGELOG พร้อมวันที่ ระหว่าง `0.x` ใช้ **minor** (`0.1.x` → `0.2.0`) สำหรับการเปลี่ยนที่เข้ากันไม่ได้ (ลบ เปลี่ยนชื่อ หรือเปลี่ยน signature ของ item สาธารณะ หรือลบ feature), endpoint ฟิลด์ หรือ feature ใหม่ และการขึ้น MSRV ใช้ **patch** (`0.1.0` → `0.1.1`) สำหรับการแก้บั๊ก, อัปเดต dependency, เอกสาร และงานภายในที่ไม่เปลี่ยน API สาธารณะ ไม่ต้องขึ้นเวอร์ชันเมื่อแก้แค่ `.github/`, `scripts/` หรือ `AGENTS.md` เลขเวอร์ชันอยู่ใน `Cargo.toml` ที่เดียว (`User-Agent` อ่านจาก `CARGO_PKG_VERSION`) README และคู่มือเขียนเลขเต็มได้แค่ในบรรทัดสถานะ ตัวอย่างการติดตั้งใช้ `"0.1"`
 - **เอกสารเปลี่ยนพร้อมโค้ด** ทุก item สาธารณะมี rustdoc และมีตัวอย่างอย่างน้อยหนึ่งตัวต่อ method เมื่อพฤติกรรมเปลี่ยน ให้อัปเดต README, [docs/guide.md](docs/guide.md) และ CHANGELOG ใน change เดียวกัน ตัวอย่างใน README และคู่มือต้องตรงกับ API จริง (ตรวจด้วย `examples/` ที่ compile ได้)
-- **commit, push และ publish เมื่อถูกสั่งเท่านั้น** ใช้ Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore(release): 0.1.0`) ห้ามรัน `cargo publish` ถ้าเจ้าของไม่ได้สั่ง
+- **commit, push และ publish เมื่อถูกสั่งเท่านั้น** ใช้ Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore(release): 0.1.0`) ห้ามรัน `cargo publish` ถ้าเจ้าของไม่ได้สั่ง ขั้นตอน publish: merge เข้า `main` และ push ก่อน, รอ CI ผ่าน, รัน `cargo publish --dry-run` แล้วจึง `cargo publish` จาก `main` ที่ไม่มีไฟล์ค้าง token ของ crates.io อยู่ในเครื่องของเจ้าของ (`cargo login`) ห้ามใส่ใน repo หรือ CI publish แล้วลบไม่ได้ (ทำได้แค่ `cargo yank`) เวอร์ชันที่ publish แล้วห้ามใช้เลขซ้ำ
 
 ## เมื่อสเปกของ API เปลี่ยน
 
@@ -138,7 +138,7 @@ CHANGELOG.md
 - [x] **ระยะ 1: โครงและแกนหลัก** `Cargo.toml`, `Client` และ `ClientBuilder`, transport, envelope, `Error` และ `ErrorCode`, `Satang`, enum ใน `types.rs`, `credit().balance()` และ `rates()`, fixture และ contract test ชุดแรก, `ci.yml`
 - [x] **ระยะ 2: ส่งข้อความ** `sms().send()`, `batch()`, `estimate()`, `estimate_batch()`, `voice().send()`, `estimate()`, `voices()`, `senders().list()` และนโยบาย retry ตาม `client_ref` พร้อม test กับ mock server
 - [x] **ระยะ 3: ติดตามผลและ callback** `messages().status()`, `list()`, `pages()`, `campaigns().cancel()`, module `webhook` และ `examples/webhook_axum.rs`
-- [ ] **ระยะ 4: เอกสารและ release** เสร็จแล้ว: rustdoc ครบ (`missing_docs`), ตัวอย่างใน `examples/`, README และคู่มือตรงกับโค้ด, `spec-drift.yml`, `tests/live.rs` และ `CHANGELOG.md` live test ผ่านกับ production ด้วย key ทดสอบ (2026-12-06, 0.1.2), CI ผ่านบน GitHub, ชื่อ `exasms` บน crates.io ยังว่าง (เช็ก 2026-12-06) และ `cargo publish --dry-run` ผ่าน ที่เหลือ: publish เวอร์ชันแรก (เมื่อเจ้าของสั่ง ต้อง `cargo login` ด้วย token ของเจ้าของเอง)
+- [x] **ระยะ 4: เอกสารและ release** rustdoc ครบ (`missing_docs`), ตัวอย่างใน `examples/`, README และคู่มือตรงกับโค้ด, `spec-drift.yml`, `tests/live.rs` และ `CHANGELOG.md` live test ผ่านกับ production ด้วย key ทดสอบ (2026-12-06), CI ผ่านบน GitHub และ publish `0.1.3` ขึ้น crates.io (2026-12-08)
 
 ### การตัดสินใจ
 
@@ -160,7 +160,6 @@ CHANGELOG.md
 
 ห้ามตัดสินเรื่องเหล่านี้เองโดยไม่ถามเจ้าของก่อน
 
-- ชื่อ `exasms` บน crates.io ยังว่างตอนเช็ก (2026-12-06) แต่ยังไม่ได้จองจนกว่าจะ publish ถ้าถูกใช้ไปก่อนจะใช้ `exasms-sdk`
 - จะทำคู่มือภาษาอังกฤษ (`docs/guide.en.md`) ด้วยหรือไม่
 - feature `blocking` และ feature `time` (แปลงเวลาเป็น `time::OffsetDateTime`) จะทำในเวอร์ชันไหน
 - เมื่อ ExaSMS เพิ่ม endpoint สำหรับรายการเคลื่อนไหวของเครดิตใน v1 จะเพิ่มใน SDK เวอร์ชันไหน
