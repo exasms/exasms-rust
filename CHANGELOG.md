@@ -2,6 +2,10 @@
 
 All notable changes to the `exasms` crate are listed here. The crate follows [Semantic Versioning](https://semver.org/); while it is `0.x`, a breaking change raises the minor version.
 
+## 0.1.4 — 2026-12-08
+
+- docs.rs: build with `feature(doc_cfg)`, since nightly removed `doc_auto_cfg` (Rust 1.92). 0.1.3 has no documentation on docs.rs.
+
 ## 0.1.3 — 2026-12-08
 
 First version on crates.io.

@@ -4,7 +4,7 @@
 
 ไฟล์นี้เขียนเป็นภาษาไทย เพราะทีมพัฒนาหลักเป็นคนไทย แต่ชื่อในโค้ด ชื่อ type และชื่อฟิลด์เป็นภาษาอังกฤษ ส่วน rustdoc, README และ CHANGELOG เขียนเป็นภาษาอังกฤษ เพราะลูกค้าทั่วโลกอ่าน
 
-> **สถานะ: ระยะ 1–4 เสร็จแล้ว `0.1.3` อยู่บน crates.io (2026-12-08)** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
+> **สถานะ: ระยะ 1–4 เสร็จแล้ว อยู่บน crates.io ตั้งแต่ `0.1.3` (2026-12-08)** ดู [แผน](#plan) เมื่อส่วนไหนเสร็จ ให้ทำเครื่องหมายในแผน และอัปเดต README, คู่มือ และ CHANGELOG ใน change เดียวกัน
 
 ## ความสัมพันธ์กับระบบ ExaSMS
 
@@ -46,7 +46,7 @@ scripts/update-openapi.sh                       # ดึงสเปกล่า
 - **เวอร์ชันของ SDK แยกจากเวอร์ชันของ API** crate ใช้ SemVer ของตัวเอง ค่าคงที่ `API_VERSION` บอกเวอร์ชันสเปกที่ SDK รองรับ
 - **ขึ้นเวอร์ชันของ crate ทุกครั้งที่แก้และ build** ทุก change ที่แก้สิ่งที่อยู่ใน package (`src/`, `Cargo.toml`, `Cargo.lock`, `examples/`, `tests/`, README, คู่มือ) ต้องขึ้น `version` ใน `Cargo.toml` ใน commit เดียวกัน รัน `cargo check` ให้ `Cargo.lock` ได้เวอร์ชันใหม่ และเพิ่มหัวข้อของเวอร์ชันนั้นใน CHANGELOG พร้อมวันที่ ระหว่าง `0.x` ใช้ **minor** (`0.1.x` → `0.2.0`) สำหรับการเปลี่ยนที่เข้ากันไม่ได้ (ลบ เปลี่ยนชื่อ หรือเปลี่ยน signature ของ item สาธารณะ หรือลบ feature), endpoint ฟิลด์ หรือ feature ใหม่ และการขึ้น MSRV ใช้ **patch** (`0.1.0` → `0.1.1`) สำหรับการแก้บั๊ก, อัปเดต dependency, เอกสาร และงานภายในที่ไม่เปลี่ยน API สาธารณะ ไม่ต้องขึ้นเวอร์ชันเมื่อแก้แค่ `.github/`, `scripts/` หรือ `AGENTS.md` เลขเวอร์ชันอยู่ใน `Cargo.toml` ที่เดียว (`User-Agent` อ่านจาก `CARGO_PKG_VERSION`) README และคู่มือเขียนเลขเต็มได้แค่ในบรรทัดสถานะ ตัวอย่างการติดตั้งใช้ `"0.1"`
 - **เอกสารเปลี่ยนพร้อมโค้ด** ทุก item สาธารณะมี rustdoc และมีตัวอย่างอย่างน้อยหนึ่งตัวต่อ method เมื่อพฤติกรรมเปลี่ยน ให้อัปเดต README, [docs/guide.md](docs/guide.md) และ CHANGELOG ใน change เดียวกัน ตัวอย่างใน README และคู่มือต้องตรงกับ API จริง (ตรวจด้วย `examples/` ที่ compile ได้)
-- **commit, push และ publish เมื่อถูกสั่งเท่านั้น** ใช้ Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore(release): 0.1.0`) ห้ามรัน `cargo publish` ถ้าเจ้าของไม่ได้สั่ง ขั้นตอน publish: merge เข้า `main` และ push ก่อน, รอ CI ผ่าน, รัน `cargo publish --dry-run` แล้วจึง `cargo publish` จาก `main` ที่ไม่มีไฟล์ค้าง token ของ crates.io อยู่ในเครื่องของเจ้าของ (`cargo login`) ห้ามใส่ใน repo หรือ CI publish แล้วลบไม่ได้ (ทำได้แค่ `cargo yank`) เวอร์ชันที่ publish แล้วห้ามใช้เลขซ้ำ
+- **commit, push และ publish เมื่อถูกสั่งเท่านั้น** ใช้ Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore(release): 0.1.0`) ห้ามรัน `cargo publish` ถ้าเจ้าของไม่ได้สั่ง ขั้นตอน publish: merge เข้า `main` และ push ก่อน, รอ CI ผ่าน, รัน `RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --no-deps` (แบบที่ docs.rs build) และ `cargo publish --dry-run` แล้วจึง `cargo publish` จาก `main` ที่ไม่มีไฟล์ค้าง token ของ crates.io อยู่ในเครื่องของเจ้าของ (`cargo login`) ห้ามใส่ใน repo หรือ CI publish แล้วลบไม่ได้ (ทำได้แค่ `cargo yank`) เวอร์ชันที่ publish แล้วห้ามใช้เลขซ้ำ
 
 ## เมื่อสเปกของ API เปลี่ยน
 
@@ -130,7 +130,7 @@ CHANGELOG.md
   - ทุก request ที่ตั้งค่าครบ: key ที่ serialize ออกมาต้องอยู่ใน `properties` ของ schema นั้น
   - ค่าของ `ErrorCode` และสถานะตรงกับตารางในคำอธิบายของสเปก
 - test ใน `src/webhook.rs` ใช้ test vector ที่สร้างด้วย `exasms_api::callback::sign` ของ server ทั้งกรณีถูก ลายเซ็นผิด body ถูกแก้ เวลาเกิน และ secret ว่าง
-- CI `ci.yml`: fmt, clippy, doc บน Linux, test (default, `--no-default-features` และ `native-tls`) บน Linux, macOS และ Windows และ MSRV 1.85
+- CI `ci.yml`: fmt, clippy, doc บน Linux, test (default, `--no-default-features` และ `native-tls`) บน Linux, macOS และ Windows, MSRV 1.85 และ `docsrs` (nightly กับ `--cfg docsrs` แบบที่ docs.rs build)
 - CI `spec-drift.yml` รายสัปดาห์: ดึงสเปกจาก production มาเทียบกับ fixture ถ้าต่างให้ล้ม
 
 ### ระยะการพัฒนา

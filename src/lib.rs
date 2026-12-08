@@ -35,7 +35,7 @@
 //! [docs/guide.md](https://github.com/exasms/exasms-rust/blob/main/docs/guide.md).
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
-#![cfg_attr(docsrs, feature(doc_auto_cfg))]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 #[cfg(all(
     feature = "client",
