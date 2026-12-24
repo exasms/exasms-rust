@@ -4,7 +4,7 @@ Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public
 
 [![crates.io](https://img.shields.io/crates/v/exasms.svg)](https://crates.io/crates/exasms) [![docs.rs](https://docs.rs/exasms/badge.svg)](https://docs.rs/exasms)
 
-- Covers every endpoint of ExaSMS API `v1` (spec `1.3.0`)
+- Covers every endpoint of ExaSMS API `v1` (spec `1.4.0`)
 - Async, built on `reqwest` with `rustls` (needs a Tokio runtime)
 - Money is always an integer number of satang (`Satang`), never a float
 - Safe retries: sending is retried only when you set a `client_ref`, so a message is never sent or charged twice
@@ -23,7 +23,7 @@ or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-exasms = "0.2"
+exasms = "0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -35,7 +35,7 @@ The API reference is on [docs.rs/exasms](https://docs.rs/exasms).
 | `rustls` | yes | TLS with rustls |
 | `native-tls` | no | TLS with the platform's library instead of rustls |
 
-Callback verification only: `exasms = { version = "0.2", default-features = false }`. The `client` feature needs `rustls` or `native-tls`.
+Callback verification only: `exasms = { version = "0.3", default-features = false }`. The `client` feature needs `rustls` or `native-tls`.
 
 The minimum supported Rust version is 1.85.
 
@@ -114,7 +114,7 @@ if !estimate.is_enough {
 }
 ```
 
-**Check a text for blocked words** (words the network refuses in SMS to Thai numbers):
+**Check a text for blocked words** (SMS to Thai numbers with these words fails with `ErrorCode::ContentBlocked`):
 
 ```rust
 let check = client.sms().check_text("Your order 1234 has shipped.").await?;

@@ -122,9 +122,10 @@ impl Sms<'_> {
             .await
     }
 
-    /// Whether a finished text is free of the words the network refuses in
-    /// SMS to Thai numbers, and which ones it has (`sms/check_text`). Nothing
-    /// is sent, charged, or saved.
+    /// Whether a finished text is free of the words that SMS to Thai numbers
+    /// may not have, and which ones it has (`sms/check_text`). Nothing is
+    /// sent, charged, or saved. Sending such a text to a Thai number fails with
+    /// [`ErrorCode::ContentBlocked`](crate::ErrorCode::ContentBlocked).
     ///
     /// A text that passes can still be refused, for example when it is written
     /// with look-alike letters, so keep checking the status of what you send.
@@ -146,7 +147,7 @@ impl Sms<'_> {
             .await
     }
 
-    /// Every word the network refuses right now in SMS to Thai numbers
+    /// Every word that SMS to Thai numbers may not have right now
     /// (`sms/blocked_words`).
     ///
     /// The list changes: when you keep a copy, read it again about once an

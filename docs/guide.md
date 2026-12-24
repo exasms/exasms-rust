@@ -47,7 +47,7 @@ cargo add tokio --features macros,rt-multi-thread
 
 ```toml
 [dependencies]
-exasms = "0.2"
+exasms = "0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -59,7 +59,7 @@ feature ที่เลือกได้:
 | `rustls` | เปิด | TLS ด้วย rustls ไม่ต้องพึ่ง OpenSSL ของเครื่อง |
 | `native-tls` | ปิด | ใช้ TLS ของระบบปฏิบัติการแทน rustls |
 
-ถ้าใช้แค่ตรวจ callback: `exasms = { version = "0.2", default-features = false }`
+ถ้าใช้แค่ตรวจ callback: `exasms = { version = "0.3", default-features = false }`
 
 ## สร้าง Client
 
@@ -132,7 +132,7 @@ let sent = client.sms().send(&request).await?;
 | `is_replay` | `true` เมื่อเป็นผลของ request เดิมที่ส่งซ้ำด้วย `client_ref` เดิม (ไม่ได้ส่งและไม่ได้ตัดเครดิตใหม่) |
 | `is_test` | `true` เมื่อส่งด้วย key ทดสอบ |
 | `messages` | `SentMessage` ทีละผู้รับ: `uid`, `to`, `sender`, `route_type`, `part`, `cost`, `state`, `index` |
-| `skipped` | `Skipped` ที่ไม่ได้ส่ง: `to`, `reason` (`Invalid`, `Duplicate`, `Optout`, `Empty`, `TooLong`), `index` |
+| `skipped` | `Skipped` ที่ไม่ได้ส่ง: `to`, `reason` (`Invalid`, `Duplicate`, `Optout`, `Empty`, `TooLong`, `BlockedWord`), `index` |
 
 เก็บ `messages[].uid` ไว้คู่กับข้อมูลในระบบของคุณ เพราะ callback และ `message/status` อ้างถึงข้อความด้วย uid นี้
 
@@ -159,7 +159,7 @@ for message in &sent.messages {
 
 - เนื้อความถูกส่งตามที่ให้มา ไม่มีการแทนค่าตัวแปร
 - หนึ่ง request ส่งถึงเบอร์หนึ่งได้ข้อความเดียว ถ้าต้องส่งหลายข้อความถึงเบอร์เดียวกัน ให้แยก request
-- รายการที่เนื้อความว่างหรือยาวเกิน อยู่ใน `skipped` ด้วยเหตุผล `Empty` หรือ `TooLong`
+- รายการที่เนื้อความว่าง ยาวเกิน หรือมีคำต้องห้าม (เบอร์ไทย) อยู่ใน `skipped` ด้วยเหตุผล `Empty`, `TooLong` หรือ `BlockedWord`
 - ตั้งชื่อผู้ส่ง ประเทศ ประเภท และเวลาส่งได้เหมือน `SmsSend`
 
 ## ประเมินราคาก่อนส่ง
@@ -184,7 +184,7 @@ if estimate.is_enough {
 
 ## ตรวจคำต้องห้ามก่อนส่ง
 
-เครือข่ายไม่รับ SMS ถึงเบอร์ไทยที่มีคำต้องห้าม `check_text` ตรวจข้อความสำเร็จรูปและบอกคำที่พบ โดยไม่ส่ง ไม่ตัดเครดิต และไม่บันทึกอะไร
+SMS ถึงเบอร์ไทยที่มีคำต้องห้ามส่งไม่ได้ `send` และ `estimate` ได้ `ErrorCode::ContentBlocked` โดยไม่มีอะไรถูกส่งและไม่ตัดเครดิต ส่วน `batch` ข้ามเฉพาะรายการนั้น `check_text` ตรวจข้อความสำเร็จรูปและบอกคำที่พบ โดยไม่ส่ง ไม่ตัดเครดิต และไม่บันทึกอะไร
 
 ```rust
 let check = client.sms().check_text("พัสดุของคุณถึงแล้ว").await?;
@@ -416,6 +416,7 @@ error ที่พบบ่อยและสิ่งที่ควรทำ:
 | `SenderNotApproved` | 903 | ไม่มีชื่อผู้ส่งที่อนุมัติแล้วสำหรับประเภทของผู้รับ หรือชื่อที่ระบุไม่ใช่ขององค์กร |
 | `InvalidStateTransition` | 904 | เช่น ยกเลิก campaign ที่เริ่มส่งแล้ว |
 | `VoiceNotAvailable` | 905 | ภาษาหรือชุดเสียงนี้ใช้ไม่ได้ |
+| `ContentBlocked` | 906 | ข้อความถึงเบอร์ไทยมีคำต้องห้าม ดูคำที่พบด้วย [`check_text`](#ตรวจคำต้องห้ามก่อนส่ง) แล้วแก้ข้อความ |
 | `Other(n)` | อื่นๆ | code ใหม่ที่ SDK เวอร์ชันนี้ยังไม่รู้จัก |
 
 รายการ code ทั้งหมดอยู่ในเอกสาร API หัวข้อ "Error code"

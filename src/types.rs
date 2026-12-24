@@ -191,6 +191,8 @@ text_enum! {
         Empty = "empty",
         /// The text is too long (`sms/batch` only).
         TooLong = "too_long",
+        /// The text to a Thai number has blocked words (`sms/batch` only).
+        BlockedWord = "blocked_word",
     }
 }
 

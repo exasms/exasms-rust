@@ -330,6 +330,9 @@ error_codes! {
     InvalidStateTransition = 904,
     /// The voice or language cannot be used.
     VoiceNotAvailable = 905,
+    /// The text to a Thai number has blocked words. Nothing was sent;
+    /// `Sms::check_text` lists them.
+    ContentBlocked = 906,
 }
 
 impl ErrorCode {
@@ -374,7 +377,7 @@ mod tests {
             assert_eq!(ErrorCode::from_code(code.code()), *code);
             assert!(code.name().is_some());
         }
-        assert_eq!(ErrorCode::KNOWN.len(), 31);
+        assert_eq!(ErrorCode::KNOWN.len(), 32);
         assert_eq!(ErrorCode::from_code(902), ErrorCode::InsufficientCredit);
         assert_eq!(
             ErrorCode::InsufficientCredit.name(),

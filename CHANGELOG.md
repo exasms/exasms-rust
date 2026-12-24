@@ -2,6 +2,13 @@
 
 All notable changes to the `exasms` crate are listed here. The crate follows [Semantic Versioning](https://semver.org/); while it is `0.x`, a breaking change raises the minor version.
 
+## 0.3.0 — 2026-12-24
+
+Not published yet. For ExaSMS API `v1` spec `1.4.0`.
+
+- `ErrorCode::ContentBlocked` (906): the text to a Thai number has blocked words. Before, 0.2.0 reads it as `Other(906)`.
+- `SkipReason::BlockedWord`: the same for one entry of `sms/batch`.
+
 ## 0.2.0 — 2026-12-24
 
 For ExaSMS API `v1` spec `1.3.0`.
