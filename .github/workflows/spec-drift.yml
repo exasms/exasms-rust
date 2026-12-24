@@ -10,7 +10,7 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compare with the production spec
         run: |
           VERSION="$(sed -n 's/^pub const API_VERSION: &str = "\(.*\)";/\1/p' src/lib.rs)"
