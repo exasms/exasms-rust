@@ -4,7 +4,7 @@ All notable changes to the `exasms` crate are listed here. The crate follows [Se
 
 ## 0.2.0 — 2026-12-24
 
-Not published yet. For ExaSMS API `v1` spec `1.3.0`.
+For ExaSMS API `v1` spec `1.3.0`.
 
 - `sms().check_text`: whether a finished text has words the network refuses in SMS to Thai numbers, and which ones.
 - `sms().blocked_words`: the list of those words.

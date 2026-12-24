@@ -78,6 +78,7 @@ scripts/update-openapi.sh                       # ดึงสเปกล่า
 | เครดิต | `client.credit().balance()` | `credit/balance` | → `Balance` |
 | | `client.credit().rates(country)` | `credit/rates` | `Option<&str>` → `Rates` |
 | ชื่อผู้ส่ง | `client.senders().list(route_type)` | `sender/list` | `Option<RouteType>` → `Vec<Sender>` |
+| | `client.senders().is_set_by_system()` (0.2.0, สเปก 1.3.0) | `sender/list` | → `bool` |
 | Callback | `webhook::verify_event(secret, signature, body)` | (ExaSMS เรียกเข้ามา) | → `webhook::Event` |
 
 ### โครงของ crate
