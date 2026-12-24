@@ -84,7 +84,7 @@ impl Client {
         &self.transport.base_url
     }
 
-    /// SMS: send, send a batch, and estimate.
+    /// SMS: send, send a batch, estimate, and check for blocked words.
     pub fn sms(&self) -> crate::sms::Sms<'_> {
         crate::sms::Sms { client: self }
     }

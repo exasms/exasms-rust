@@ -31,15 +31,35 @@ impl Senders<'_> {
     /// # }
     /// ```
     pub async fn list(&self, route_type: Option<RouteType>) -> Result<Vec<Sender>, Error> {
+        Ok(self.fetch(route_type).await?.jsa_sender)
+    }
+
+    /// Whether ExaSMS sets the sender name for Thai numbers (`is_system_sender`
+    /// of `sender/list`). Then send without
+    /// [`sender_domestic`](crate::sms::SmsSend::sender_domestic): a request
+    /// that names a sender fails with `SenderNotApproved`.
+    ///
+    /// ```no_run
+    /// # async fn run(client: exasms::Client) -> Result<(), exasms::Error> {
+    /// if client.senders().is_set_by_system().await? {
+    ///     println!("No sender name is needed for Thai numbers");
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn is_set_by_system(&self) -> Result<bool, Error> {
+        let list = self.fetch(Some(RouteType::SmsDomestic)).await?;
+        Ok(list.is_system_sender)
+    }
+
+    async fn fetch(&self, route_type: Option<RouteType>) -> Result<SenderList, Error> {
         let request = SenderListRequest {
             txt_route_type: route_type,
         };
-        let list: SenderList = self
-            .client
+        self.client
             .transport()
             .post(PATH_LIST, &request, Retry::Safe)
-            .await?;
-        Ok(list.jsa_sender)
+            .await
     }
 }
 
@@ -54,6 +74,7 @@ pub(crate) struct SenderListRequest {
 pub(crate) struct SenderList {
     #[serde(deserialize_with = "serde_util::list")]
     pub(crate) jsa_sender: Vec<Sender>,
+    pub(crate) is_system_sender: bool,
 }
 
 /// An approved sender name.

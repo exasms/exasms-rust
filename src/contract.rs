@@ -133,6 +133,12 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
     (sms::PATH_SEND, "SmsSendRequest", "SendResult"),
     (sms::PATH_BATCH, "SmsBatchRequest", "SendResult"),
     (sms::PATH_ESTIMATE, "SmsEstimateRequest", "EstimateResult"),
+    (
+        sms::PATH_BLOCKED_WORDS,
+        "BlockedWordsRequest",
+        "BlockedWordList",
+    ),
+    (sms::PATH_CHECK_TEXT, "TextCheckRequest", "TextCheck"),
     (voice::PATH_SEND, "VoiceSendRequest", "SendResult"),
     (voice::PATH_ESTIMATE, "VoiceSendRequest", "EstimateResult"),
     (voice::PATH_VOICES, "VoiceListRequest", "VoiceList"),
@@ -197,6 +203,8 @@ fn responses_keep_every_field() {
     };
     check("SendResult", round_trip::<sms::SendResult>);
     check("EstimateResult", round_trip::<sms::Estimate>);
+    check("BlockedWordList", round_trip::<sms::BlockedWordList>);
+    check("TextCheck", round_trip::<sms::TextCheck>);
     check("VoiceList", round_trip::<voice::VoiceList>);
     check("StatusList", round_trip::<message::StatusPage>);
     check("MessageList", round_trip::<message::MessagePage>);
@@ -280,6 +288,13 @@ fn requests_write_only_fields_of_the_spec() {
         &spec,
         "SmsEstimateRequest",
         &estimate(None, None, Some(&messages)),
+    );
+
+    assert_request(&spec, "BlockedWordsRequest", &sms::BlockedWordsRequest {});
+    assert_request(
+        &spec,
+        "TextCheckRequest",
+        &sms::TextCheckRequest { txt_body: "hi" },
     );
 
     let full_voice = |v: voice::VoiceSend| {

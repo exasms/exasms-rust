@@ -1,4 +1,4 @@
-//! SMS: send, send a batch, and estimate. Also the result types that voice
+//! SMS: send, send a batch, estimate, and check for blocked words. Also the result types that voice
 //! messages share.
 
 use serde::{Deserialize, Serialize};
@@ -15,6 +15,8 @@ use crate::types::{
 pub(crate) const PATH_SEND: &str = "sms/send";
 pub(crate) const PATH_BATCH: &str = "sms/batch";
 pub(crate) const PATH_ESTIMATE: &str = "sms/estimate";
+pub(crate) const PATH_BLOCKED_WORDS: &str = "sms/blocked_words";
+pub(crate) const PATH_CHECK_TEXT: &str = "sms/check_text";
 
 /// SMS endpoints. Get it with [`Client::sms`].
 #[derive(Debug, Clone, Copy)]
@@ -119,6 +121,81 @@ impl Sms<'_> {
             .post(PATH_ESTIMATE, &wire, Retry::Safe)
             .await
     }
+
+    /// Whether a finished text is free of the words the network refuses in
+    /// SMS to Thai numbers, and which ones it has (`sms/check_text`). Nothing
+    /// is sent, charged, or saved.
+    ///
+    /// A text that passes can still be refused, for example when it is written
+    /// with look-alike letters, so keep checking the status of what you send.
+    ///
+    /// ```no_run
+    /// # async fn run(client: exasms::Client) -> Result<(), exasms::Error> {
+    /// let check = client.sms().check_text("Your order 1234 has shipped.").await?;
+    /// if !check.is_passed {
+    ///     println!("Change these words first: {}", check.blocked_words.join(", "));
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn check_text(&self, text: &str) -> Result<TextCheck, Error> {
+        let request = TextCheckRequest { txt_body: text };
+        self.client
+            .transport()
+            .post(PATH_CHECK_TEXT, &request, Retry::Safe)
+            .await
+    }
+
+    /// Every word the network refuses right now in SMS to Thai numbers
+    /// (`sms/blocked_words`).
+    ///
+    /// The list changes: when you keep a copy, read it again about once an
+    /// hour. To check a text, use [`Sms::check_text`], which also finds words
+    /// that are spaced out or split by symbols.
+    ///
+    /// ```no_run
+    /// # async fn run(client: exasms::Client) -> Result<(), exasms::Error> {
+    /// let words = client.sms().blocked_words().await?;
+    /// println!("{} blocked words", words.len());
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn blocked_words(&self) -> Result<Vec<String>, Error> {
+        let list: BlockedWordList = self
+            .client
+            .transport()
+            .post(PATH_BLOCKED_WORDS, &BlockedWordsRequest {}, Retry::Safe)
+            .await?;
+        Ok(list.words)
+    }
+}
+
+#[derive(Serialize)]
+pub(crate) struct BlockedWordsRequest {}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct BlockedWordList {
+    #[serde(rename = "jsa_word", deserialize_with = "serde_util::list")]
+    pub(crate) words: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct TextCheckRequest<'a> {
+    pub(crate) txt_body: &'a str,
+}
+
+/// The answer of [`Sms::check_text`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct TextCheck {
+    /// `is_passed`: no blocked word was found.
+    pub is_passed: bool,
+    /// `jsa_blocked_word`: the blocked words found, each once; empty when the
+    /// text passed.
+    #[serde(rename = "jsa_blocked_word", deserialize_with = "serde_util::list")]
+    pub blocked_words: Vec<String>,
 }
 
 /// Settings that [`SmsSend`] and [`SmsBatch`] share.

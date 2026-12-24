@@ -80,4 +80,4 @@ pub use money::Satang;
 pub const DEFAULT_BASE_URL: &str = "https://api.exasms.com/v1/";
 
 /// The version of the ExaSMS API spec (`/api/v1/openapi.json`) this crate was built against.
-pub const API_VERSION: &str = "1.2.0";
+pub const API_VERSION: &str = "1.3.0";

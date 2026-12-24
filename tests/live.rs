@@ -71,6 +71,20 @@ async fn reads_credit_senders_and_voices() {
 
 #[tokio::test]
 #[ignore]
+async fn finds_blocked_words() {
+    let client = client();
+    let words = client.sms().blocked_words().await.unwrap();
+    let passed = client.sms().check_text("hello").await.unwrap();
+    assert!(passed.is_passed && passed.blocked_words.is_empty());
+    if let Some(word) = words.first() {
+        let failed = client.sms().check_text(word).await.unwrap();
+        assert!(!failed.is_passed);
+        assert!(failed.blocked_words.contains(word));
+    }
+}
+
+#[tokio::test]
+#[ignore]
 async fn sends_replays_and_reports_status() {
     let client = client();
     let client_ref = format!("exasms-rust-live-{}", now());

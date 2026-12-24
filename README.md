@@ -4,7 +4,7 @@ Official Rust client for the [ExaSMS](https://app.exasms.com/developers/) public
 
 [![crates.io](https://img.shields.io/crates/v/exasms.svg)](https://crates.io/crates/exasms) [![docs.rs](https://docs.rs/exasms/badge.svg)](https://docs.rs/exasms)
 
-- Covers every endpoint of ExaSMS API `v1` (spec `1.2.0`)
+- Covers every endpoint of ExaSMS API `v1` (spec `1.3.0`)
 - Async, built on `reqwest` with `rustls` (needs a Tokio runtime)
 - Money is always an integer number of satang (`Satang`), never a float
 - Safe retries: sending is retried only when you set a `client_ref`, so a message is never sent or charged twice
@@ -23,7 +23,7 @@ or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-exasms = "0.1"
+exasms = "0.2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -35,7 +35,7 @@ The API reference is on [docs.rs/exasms](https://docs.rs/exasms).
 | `rustls` | yes | TLS with rustls |
 | `native-tls` | no | TLS with the platform's library instead of rustls |
 
-Callback verification only: `exasms = { version = "0.1", default-features = false }`. The `client` feature needs `rustls` or `native-tls`.
+Callback verification only: `exasms = { version = "0.2", default-features = false }`. The `client` feature needs `rustls` or `native-tls`.
 
 The minimum supported Rust version is 1.85.
 
@@ -77,6 +77,8 @@ A key that starts with `exk_test_` is a **test key**: it checks everything like 
 | `client.sms().send(&SmsSend)` | `sms/send` | `SendResult` |
 | `client.sms().batch(&SmsBatch)` | `sms/batch` | `SendResult` |
 | `client.sms().estimate(&SmsSend)`, `estimate_batch(&SmsBatch)` | `sms/estimate` | `Estimate` |
+| `client.sms().check_text(text)` | `sms/check_text` | `TextCheck` |
+| `client.sms().blocked_words()` | `sms/blocked_words` | `Vec<String>` |
 | `client.voice().send(&VoiceSend)` | `voice/send` | `SendResult` |
 | `client.voice().estimate(&VoiceSend)` | `voice/estimate` | `Estimate` |
 | `client.voice().voices(language)` | `voice/voices` | `Vec<Voice>` |
@@ -86,6 +88,7 @@ A key that starts with `exk_test_` is a **test key**: it checks everything like 
 | `client.credit().balance()` | `credit/balance` | `Balance` |
 | `client.credit().rates(country)` | `credit/rates` | `Rates` |
 | `client.senders().list(route_type)` | `sender/list` | `Vec<Sender>` |
+| `client.senders().is_set_by_system()` | `sender/list` | `bool` |
 | `exasms::webhook::verify_event(secret, signature, body)` | callback to your URL | `webhook::Event` |
 
 ## Examples
@@ -108,6 +111,15 @@ let sent = client.sms().batch(&request).await?;
 let estimate = client.sms().estimate_batch(&request).await?;
 if !estimate.is_enough {
     println!("Needs {} THB, has {} THB", estimate.cost, estimate.balance);
+}
+```
+
+**Check a text for blocked words** (words the network refuses in SMS to Thai numbers):
+
+```rust
+let check = client.sms().check_text("Your order 1234 has shipped.").await?;
+if !check.is_passed {
+    println!("Change these words first: {}", check.blocked_words.join(", "));
 }
 ```
 

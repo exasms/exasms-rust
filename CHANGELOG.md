@@ -2,6 +2,14 @@
 
 All notable changes to the `exasms` crate are listed here. The crate follows [Semantic Versioning](https://semver.org/); while it is `0.x`, a breaking change raises the minor version.
 
+## 0.2.0 — 2026-12-24
+
+Not published yet. For ExaSMS API `v1` spec `1.3.0`.
+
+- `sms().check_text`: whether a finished text has words the network refuses in SMS to Thai numbers, and which ones.
+- `sms().blocked_words`: the list of those words.
+- `senders().is_set_by_system`: whether ExaSMS sets the sender name for Thai numbers, so requests must not name one.
+
 ## 0.1.4 — 2026-12-08
 
 - docs.rs: build with `feature(doc_cfg)`, since nightly removed `doc_auto_cfg` (Rust 1.92). 0.1.3 has no documentation on docs.rs.

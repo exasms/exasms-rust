@@ -44,7 +44,7 @@ scripts/update-openapi.sh                       # ดึงสเปกล่า
 - **test ปกติไม่เรียกเครือข่าย** ใช้ mock HTTP server ในเครื่อง live test เป็น `#[ignore]` อ่าน `EXASMS_TEST_KEY` และต้องปฏิเสธ key ที่ไม่ขึ้นต้นด้วย `exk_test_` ห้ามรันด้วย key จริง
 - **dependency น้อยที่สุด** HTTP ใช้ `reqwest` (`default-features = false`) อยู่หลัง feature `client` และ `tokio` ใช้ได้แค่ feature `time` (รอระหว่าง retry) เป็น optional ใต้ `client` เพราะ `reqwest` ต้องใช้ Tokio อยู่แล้ว feature อื่นของ tokio ใส่ได้แค่ใน dev-dependencies ห้ามใส่ type ของ `reqwest` ใน API สาธารณะ ยกเว้น `ClientBuilder::http_client` ใช้ `hmac` 0.12 และ `sha2` 0.10 เพราะ `sha2` 0.11 ต้องการ Rust 1.88 เวอร์ชันของ dependency เพิ่มได้เมื่อจำเป็นเท่านั้น MSRV คือ 1.85 (edition 2024) การขึ้น MSRV นับเป็นการเปลี่ยนแบบ minor
 - **เวอร์ชันของ SDK แยกจากเวอร์ชันของ API** crate ใช้ SemVer ของตัวเอง ค่าคงที่ `API_VERSION` บอกเวอร์ชันสเปกที่ SDK รองรับ
-- **ขึ้นเวอร์ชันของ crate ทุกครั้งที่แก้และ build** ทุก change ที่แก้สิ่งที่อยู่ใน package (`src/`, `Cargo.toml`, `Cargo.lock`, `examples/`, `tests/`, README, คู่มือ) ต้องขึ้น `version` ใน `Cargo.toml` ใน commit เดียวกัน รัน `cargo check` ให้ `Cargo.lock` ได้เวอร์ชันใหม่ และเพิ่มหัวข้อของเวอร์ชันนั้นใน CHANGELOG พร้อมวันที่ ระหว่าง `0.x` ใช้ **minor** (`0.1.x` → `0.2.0`) สำหรับการเปลี่ยนที่เข้ากันไม่ได้ (ลบ เปลี่ยนชื่อ หรือเปลี่ยน signature ของ item สาธารณะ หรือลบ feature), endpoint ฟิลด์ หรือ feature ใหม่ และการขึ้น MSRV ใช้ **patch** (`0.1.0` → `0.1.1`) สำหรับการแก้บั๊ก, อัปเดต dependency, เอกสาร และงานภายในที่ไม่เปลี่ยน API สาธารณะ ไม่ต้องขึ้นเวอร์ชันเมื่อแก้แค่ `.github/`, `scripts/`, `tests/fixtures/` (ไม่อยู่ใน package) หรือ `AGENTS.md` เลขเวอร์ชันอยู่ใน `Cargo.toml` ที่เดียว (`User-Agent` อ่านจาก `CARGO_PKG_VERSION`) README และคู่มือเขียนเลขเต็มได้แค่ในบรรทัดสถานะ ตัวอย่างการติดตั้งใช้ `"0.1"`
+- **ขึ้นเวอร์ชันของ crate ทุกครั้งที่แก้และ build** ทุก change ที่แก้สิ่งที่อยู่ใน package (`src/`, `Cargo.toml`, `Cargo.lock`, `examples/`, `tests/`, README, คู่มือ) ต้องขึ้น `version` ใน `Cargo.toml` ใน commit เดียวกัน รัน `cargo check` ให้ `Cargo.lock` ได้เวอร์ชันใหม่ และเพิ่มหัวข้อของเวอร์ชันนั้นใน CHANGELOG พร้อมวันที่ ระหว่าง `0.x` ใช้ **minor** (`0.1.x` → `0.2.0`) สำหรับการเปลี่ยนที่เข้ากันไม่ได้ (ลบ เปลี่ยนชื่อ หรือเปลี่ยน signature ของ item สาธารณะ หรือลบ feature), endpoint ฟิลด์ หรือ feature ใหม่ และการขึ้น MSRV ใช้ **patch** (`0.1.0` → `0.1.1`) สำหรับการแก้บั๊ก, อัปเดต dependency, เอกสาร และงานภายในที่ไม่เปลี่ยน API สาธารณะ ไม่ต้องขึ้นเวอร์ชันเมื่อแก้แค่ `.github/`, `scripts/`, `tests/fixtures/` (ไม่อยู่ใน package) หรือ `AGENTS.md` เลขเวอร์ชันอยู่ใน `Cargo.toml` ที่เดียว (`User-Agent` อ่านจาก `CARGO_PKG_VERSION`) README และคู่มือเขียนเลขเต็มได้แค่ในบรรทัดสถานะ ตัวอย่างการติดตั้งใช้ `"0.2"`
 - **เอกสารเปลี่ยนพร้อมโค้ด** ทุก item สาธารณะมี rustdoc และมีตัวอย่างอย่างน้อยหนึ่งตัวต่อ method เมื่อพฤติกรรมเปลี่ยน ให้อัปเดต README, [docs/guide.md](docs/guide.md) และ CHANGELOG ใน change เดียวกัน ตัวอย่างใน README และคู่มือต้องตรงกับ API จริง (ตรวจด้วย `examples/` ที่ compile ได้)
 - **commit, push และ publish เมื่อถูกสั่งเท่านั้น** ใช้ Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore(release): 0.1.0`) ห้ามรัน `cargo publish` ถ้าเจ้าของไม่ได้สั่ง ขั้นตอน publish: merge เข้า `main` และ push ก่อน, รอ CI ผ่าน, รัน `RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --no-deps` (แบบที่ docs.rs build) และ `cargo publish --dry-run` แล้วจึง `cargo publish` จาก `main` ที่ไม่มีไฟล์ค้าง token ของ crates.io อยู่ในเครื่องของเจ้าของ (`cargo login`) ห้ามใส่ใน repo หรือ CI publish แล้วลบไม่ได้ (ทำได้แค่ `cargo yank`) เวอร์ชันที่ publish แล้วห้ามใช้เลขซ้ำ
 
@@ -67,6 +67,8 @@ scripts/update-openapi.sh                       # ดึงสเปกล่า
 | SMS | `client.sms().send(&req)` | `sms/send` | `SmsSend` → `SendResult` |
 | | `client.sms().batch(&req)` | `sms/batch` | `SmsBatch` → `SendResult` |
 | | `client.sms().estimate(&req)` / `estimate_batch(&req)` | `sms/estimate` | `SmsSend` หรือ `SmsBatch` → `Estimate` |
+| | `client.sms().check_text(text)` (0.2.0, สเปก 1.3.0) | `sms/check_text` | `&str` → `TextCheck` |
+| | `client.sms().blocked_words()` (0.2.0, สเปก 1.3.0) | `sms/blocked_words` | → `Vec<String>` |
 | ข้อความเสียง | `client.voice().send(&req)` | `voice/send` | `VoiceSend` → `SendResult` |
 | | `client.voice().estimate(&req)` | `voice/estimate` | `VoiceSend` → `Estimate` |
 | | `client.voice().voices(language)` | `voice/voices` | `Option<&str>` → `Vec<Voice>` |
@@ -99,7 +101,7 @@ src/
   contract.rs     #[cfg(test)] ตรวจกับสเปก (อยู่ใน src เพื่อใช้ type ภายในได้)
 examples/         send_sms.rs, batch.rs, balance.rs, voice.rs, message_status.rs, webhook_axum.rs
 tests/
-  fixtures/openapi-1.2.0.json
+  fixtures/openapi-1.3.0.json
   client.rs       ตรวจ header, envelope, retry, timeout และการไล่หน้ากับ mock server (axum)
   live.rs         #[ignore] ใช้ EXASMS_TEST_KEY และเลือกชื่อผู้ส่งจาก senders().list() ถ้าองค์กรไม่มีชื่อเริ่มต้น
 scripts/update-openapi.sh

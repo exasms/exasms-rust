@@ -116,6 +116,42 @@ async fn sends_the_key_and_json_and_reads_the_data() {
 }
 
 #[tokio::test]
+async fn checks_a_text_for_blocked_words() {
+    let (mock, client) = start().await;
+    mock.answer(
+        200,
+        ok(json!({"is_passed": false, "jsa_blocked_word": ["แทงบอล"]})),
+    )
+    .answer(200, ok(json!({"is_passed": true, "jsa_blocked_word": []})))
+    .answer(200, api_error(2, "SystemMaintenance"))
+    .answer(200, ok(json!({"jsa_word": ["คาสิโน", "แทงบอล"]})));
+    let failed = client.sms().check_text("เว็บแทงบอล").await.unwrap();
+    assert!(!failed.is_passed);
+    assert_eq!(failed.blocked_words, ["แทงบอล"]);
+    let passed = client.sms().check_text("hello").await.unwrap();
+    assert!(passed.is_passed && passed.blocked_words.is_empty());
+    // Read only, so a temporary error is retried.
+    let words = client.sms().blocked_words().await.unwrap();
+    assert_eq!(words, ["คาสิโน", "แทงบอล"]);
+
+    let seen = mock.seen();
+    assert_eq!(seen[0].path, "/v1/sms/check_text");
+    assert_eq!(seen[0].body, json!({"txt_body": "เว็บแทงบอล"}));
+    assert_eq!(seen[2].path, "/v1/sms/blocked_words");
+    assert_eq!(seen.len(), 4);
+}
+
+#[tokio::test]
+async fn tells_when_the_system_sets_the_sender_name() {
+    let (mock, client) = start().await;
+    mock.answer(200, ok(json!({"jsa_sender": [], "is_system_sender": true})))
+        .answer(200, ok(json!({"jsa_sender": []})));
+    assert!(client.senders().is_set_by_system().await.unwrap());
+    // A server that does not have the field yet.
+    assert!(!client.senders().is_set_by_system().await.unwrap());
+}
+
+#[tokio::test]
 async fn an_api_error_keeps_its_code() {
     let (mock, client) = start().await;
     mock.answer(200, api_error(902, "InsufficientCredit"));
