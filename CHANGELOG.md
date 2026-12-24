@@ -4,7 +4,7 @@ All notable changes to the `exasms` crate are listed here. The crate follows [Se
 
 ## 0.3.0 — 2026-12-24
 
-Not published yet. For ExaSMS API `v1` spec `1.4.0`.
+For ExaSMS API `v1` spec `1.4.0`.
 
 - `ErrorCode::ContentBlocked` (906): the text to a Thai number has blocked words. Before, 0.2.0 reads it as `Other(906)`.
 - `SkipReason::BlockedWord`: the same for one entry of `sms/batch`.
